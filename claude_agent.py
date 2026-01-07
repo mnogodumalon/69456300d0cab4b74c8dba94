@@ -5,12 +5,9 @@ import subprocess
 import os
 
 async def main():
-    # 1. Metadaten lesen
-    try:
-        with open("/home/user/app/CLAUDE.md", "r") as f:
-            instructions = f.read()
-    except:
-        print("Kein CLAUDE.md")
+    # 1. Load implementation skill
+    with open("/home/user/app/CLAUDE.md", "r") as f:
+        instructions = f.read()
 
     def run_git_cmd(cmd: str):
         """Executes a Git command and throws an error on failure"""
@@ -163,13 +160,47 @@ async def main():
         model="claude-sonnet-4-5-20250929",
     )
 
+    # User Prompt aus Environment Variable lesen (für /build/continue)
+    user_prompt = os.getenv('USER_PROMPT')
+    
+    if user_prompt:
+        # Continue-Mode: Custom prompt vom User
+        query = f"""🚨 AUFGABE: Du MUSST das existierende Dashboard ändern und deployen!
+
+User-Anfrage: "{user_prompt}"
+
+PFLICHT-SCHRITTE (alle müssen ausgeführt werden):
+
+1. LESEN: Lies src/pages/Dashboard.tsx um die aktuelle Struktur zu verstehen
+2. ÄNDERN: Implementiere die User-Anfrage mit dem Edit-Tool
+3. TESTEN: Führe 'npm run build' aus um sicherzustellen dass es kompiliert
+4. DEPLOYEN: Rufe deploy_to_github auf um die Änderungen zu pushen
+
+⚠️ KRITISCH:
+- Du MUSST Änderungen am Code machen (Edit-Tool verwenden!)
+- Du MUSST am Ende deploy_to_github aufrufen!
+- Beende NICHT ohne zu deployen!
+- Analysieren alleine reicht NICHT - du musst HANDELN!
+
+Das Dashboard existiert bereits. Mache NUR die angeforderten Änderungen, nicht mehr.
+Starte JETZT mit Schritt 1!"""
+        print(f"[LILO] Continue-Mode mit User-Prompt: {user_prompt}")
+    else:
+        # Normal-Mode: Neues Dashboard bauen
+        query = (
+            "Build the Dashboard.tsx following design_spec.json exactly. "
+            "Use existing types and services from src/types/ and src/services/. "
+            "Deploy when done using the deploy_to_github tool."
+        )
+        print(f"[LILO] Build-Mode: Neues Dashboard erstellen")
+
     print(f"[LILO] Initialisiere Client")
 
     # 4. Der Client Lifecycle
     async with ClaudeSDKClient(options=options) as client:
-        
+
         # Anfrage senden
-        await client.query("Baue das Dashboard")
+        await client.query(query)
 
         # 5. Antwort-Schleife
         # receive_response() liefert alles bis zum Ende des Auftrags

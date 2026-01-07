@@ -20,7 +20,9 @@ import {
   AlertCircle,
   CheckCircle2,
   Loader2,
-  Plus
+  Plus,
+  Moon,
+  Sun
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
@@ -39,6 +41,12 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Dark Mode State
+  const [darkMode, setDarkMode] = useState(() => {
+    const saved = localStorage.getItem('darkMode');
+    return saved ? JSON.parse(saved) : false;
+  });
+
   // State für Schnellbestellung Dialog
   const [dialogOpen, setDialogOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -56,6 +64,20 @@ export default function Dashboard() {
   useEffect(() => {
     loadData();
   }, []);
+
+  // Dark Mode Effect
+  useEffect(() => {
+    localStorage.setItem('darkMode', JSON.stringify(darkMode));
+    if (darkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [darkMode]);
+
+  const toggleDarkMode = () => {
+    setDarkMode(!darkMode);
+  };
 
   async function loadData() {
     try {
@@ -265,14 +287,29 @@ export default function Dashboard() {
             <p className="text-muted-foreground mt-1">Übersicht über Produkte und Vorbestellungen</p>
           </div>
 
-          {/* Hauptaktion: Neue Schnellbestellung */}
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button size="lg" className="gap-2">
-                <Plus className="h-5 w-5" />
-                Neue Schnellbestellung
-              </Button>
-            </DialogTrigger>
+          <div className="flex items-center gap-2">
+            {/* Dark Mode Toggle */}
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={toggleDarkMode}
+              className="shrink-0"
+            >
+              {darkMode ? (
+                <Sun className="h-5 w-5" />
+              ) : (
+                <Moon className="h-5 w-5" />
+              )}
+            </Button>
+
+            {/* Hauptaktion: Neue Schnellbestellung */}
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild>
+                <Button size="lg" className="gap-2">
+                  <Plus className="h-5 w-5" />
+                  Neue Schnellbestellung
+                </Button>
+              </DialogTrigger>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Neue Schnellbestellung erstellen</DialogTitle>
@@ -382,7 +419,8 @@ export default function Dashboard() {
                 </Button>
               </DialogFooter>
             </DialogContent>
-          </Dialog>
+            </Dialog>
+          </div>
         </div>
       </div>
 
